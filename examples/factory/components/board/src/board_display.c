@@ -8,6 +8,10 @@
 #include "esp_check.h"
 #include "esp_log.h"
 #include "driver/ledc.h"
+#include "driver/gpio.h"
+#include "esp_lcd_touch_gt911.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "esp_lv_adapter.h"
 #include "esp_board_manager_includes.h"
 #include "board_display.h"
@@ -108,6 +112,46 @@ err_adapter:
     return NULL;
 }
 
+// Override the weak Waveshare factory. Board Manager has already selected the
+// responding address and created the I2C IO by this point. Resetting again
+// could invalidate that selection on this board (INT is not driven).
+esp_err_t lcd_touch_factory_entry_t(esp_lcd_panel_io_handle_t io, const esp_lcd_touch_config_t *cfg,
+                                    esp_lcd_touch_handle_t *touch)
+{
+    esp_lcd_touch_config_t local = *cfg;
+    local.rst_gpio_num = GPIO_NUM_NC;
+    return esp_lcd_touch_new_i2c_gt911(io, &local, touch);
+}
+
+static esp_err_t board_touch_start(void)
+{
+    dev_lcd_touch_config_t *cfg = NULL;
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_device_config(ESP_BOARD_DEVICE_NAME_LCD_TOUCH, (void **)&cfg),
+                        TAG, "Get touch config failed");
+    ESP_RETURN_ON_FALSE(cfg && GPIO_IS_VALID_OUTPUT_GPIO(cfg->touch_config.rst_gpio_num),
+                        ESP_ERR_INVALID_ARG, TAG, "Invalid touch reset GPIO");
+    const gpio_num_t rst = cfg->touch_config.rst_gpio_num;
+    const int active = cfg->touch_config.levels.reset;
+    ESP_RETURN_ON_ERROR(gpio_set_level(rst, active), TAG, "Set reset level failed");
+    const gpio_config_t reset_cfg = {
+        .pin_bit_mask = 1ULL << rst,
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    ESP_RETURN_ON_ERROR(gpio_config(&reset_cfg), TAG, "Configure touch reset failed");
+    vTaskDelay(pdMS_TO_TICKS(20));
+    ESP_RETURN_ON_ERROR(gpio_set_level(rst, !active), TAG, "Release reset failed");
+    vTaskDelay(pdMS_TO_TICKS(100));
+
+    // Let Board Manager probe both configured addresses (7-bit 0x5D and 0x14) after reset.
+    esp_err_t ret = esp_board_manager_init_device_by_name(ESP_BOARD_DEVICE_NAME_LCD_TOUCH);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "Touch init failed (%s), retry after 150ms without resetting", esp_err_to_name(ret));
+        vTaskDelay(pdMS_TO_TICKS(150));
+        ret = esp_board_manager_init_device_by_name(ESP_BOARD_DEVICE_NAME_LCD_TOUCH);
+    }
+    return ret;
+}
+
 lv_display_t *board_display_start(void)
 {
     if (s_display) {
@@ -127,8 +171,9 @@ lv_display_t *board_display_start(void)
 
     ESP_RETURN_ON_FALSE(esp_board_manager_init_device_by_name(ESP_BOARD_DEVICE_NAME_DISPLAY_LCD) == ESP_OK, NULL, TAG,
                         "Initialize display_lcd failed");
-    if (esp_board_manager_init_device_by_name(ESP_BOARD_DEVICE_NAME_LCD_TOUCH) != ESP_OK) {
-        ESP_LOGW(TAG, "Initialize lcd_touch failed, continue without touch");
+    esp_err_t touch_err = board_touch_start();
+    if (touch_err != ESP_OK) {
+        ESP_LOGE(TAG, "GT911 initialization failed: %s (0x%x)", esp_err_to_name(touch_err), (unsigned)touch_err);
     }
     if (board_backlight_init() != ESP_OK) {
         ESP_LOGW(TAG, "Initialize backlight failed, brightness control unavailable");

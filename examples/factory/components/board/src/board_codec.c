@@ -322,8 +322,10 @@ esp_err_t board_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t c
         .bits_per_sample = bits_cfg,
     };
 
+    const char *operation = "DAC open";
     ret = esp_codec_dev_open(play_dev_handle, &output_fs);
     if (ret == ESP_OK) {
+        operation = "DAC unmute";
         ret = esp_codec_dev_set_out_mute(play_dev_handle, false);
     }
     if (ret == ESP_OK) {
@@ -332,6 +334,7 @@ esp_err_t board_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t c
         _out_ch = ch;
     }
     if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Codec %s failed: %d (0x%x)", operation, (int)ret, (unsigned)ret);
         (void)esp_codec_dev_close(play_dev_handle);
     }
     board_audio_output_unlock();

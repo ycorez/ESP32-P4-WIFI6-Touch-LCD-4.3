@@ -122,6 +122,11 @@ extern "C" void app_main(void)
     }, BOOT_FIRST_FRAME_WAIT_MS);
 
     BootLoadingFailureGuard boot_failure_guard(boot_loading, disp);
+    // The phone gesture manager requires an LVGL pointer device.
+    if (!board_display_get_touch_handle()) {
+        ESP_LOGE(ESP_UTILS_LOG_TAG, "Cannot start Brookesia without a registered touch device");
+        return;
+    }
 
     refresh_boot_loading(boot_loading, disp, "Initializing settings...", 16);
     ESP_LOGI(ESP_UTILS_LOG_TAG, "NVS initialization begin");

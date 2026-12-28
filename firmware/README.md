@@ -4,11 +4,12 @@
 
 Factory firmware for the ESP32-P4-WIFI6-Touch-LCD-4.3. Each BIN is a merged image flashed at `0x0`; the date in its file name is its version.
 
-Select the firmware for your **ESP32-P4 chip revision**, which is distinct from the PCB revision. The 20261106 firmware is for rev3.2; the 20260206 firmware is for rev1.3.
+Select the firmware by **ESP32-P4 chip revision**, which differs from the PCB revision. Use 20261228 for rev3.x starting with rev3.1 and 20260206 for rev1.3.
 
 | File | Purpose |
 | --- | --- |
-| [ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261106.bin](ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261106.bin) | Factory demo for ESP32-P4 rev3.2 |
+| [ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261228.bin](ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261228.bin) | Latest factory firmware |
+| [ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261106.bin](ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261106.bin) | Previous factory demo for ESP32-P4 rev3.2 |
 | [ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20260206.bin](ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20260206.bin) | Factory demo for ESP32-P4 rev1.3 |
 
 Run the following commands from this directory, replacing `PORT` with the serial port for your board. Erasing flash removes saved settings and user data.
@@ -20,10 +21,10 @@ python -m esptool --chip esp32p4 --port PORT erase-flash
 
 Then run **one** of the following commands for your chip revision.
 
-ESP32-P4 rev3.2:
+ESP32-P4 rev3.x starting with rev3.1:
 
 ```bash
-python -m esptool --chip esp32p4 --port PORT write-flash 0x0 ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261106.bin
+python -m esptool --chip esp32p4 --port PORT write-flash 0x0 ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261228.bin
 ```
 
 ESP32-P4 rev1.3:

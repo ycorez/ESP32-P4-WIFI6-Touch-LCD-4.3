@@ -68,6 +68,10 @@ FACTORY_FIRMWARE_IMAGES = {
         16_777_216,
         "e8cdef6903dc944680fbb3cbdd2165815736be0b11a8129232c1b4e177afd45b",
     ),
+    "firmware/ESP32-P4-WIFI6-Touch-LCD-4.3_FactoryOnly_20261228.bin": (
+        16_777_216,
+        "3fee7cf7d67a482bf1d8cce1e486b881881b2aa3d816e35d1ea5b380c1beb68d",
+    ),
 }
 
 
